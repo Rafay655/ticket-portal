@@ -1,19 +1,22 @@
-@php($firebaseWeb = config('services.firebase.web', []))
+@php
+  $firebaseWeb = config('services.firebase.web', []);
+  $firebaseConfigJson = json_encode([
+    'apiKey' => $firebaseWeb['api_key'] ?? '',
+    'authDomain' => $firebaseWeb['auth_domain'] ?? '',
+    'projectId' => $firebaseWeb['project_id'] ?? '',
+    'storageBucket' => $firebaseWeb['storage_bucket'] ?? '',
+    'messagingSenderId' => $firebaseWeb['messaging_sender_id'] ?? '',
+    'appId' => $firebaseWeb['app_id'] ?? '',
+    'measurementId' => $firebaseWeb['measurement_id'] ?? '',
+  ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+@endphp
 @if(auth()->check() && !empty($firebaseWeb['vapid_key']) && !empty($firebaseWeb['api_key']) && !empty($firebaseWeb['app_id']))
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
   <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
   <script>
     (() => {
-      const firebaseConfig = @json([
-        'apiKey' => $firebaseWeb['api_key'] ?? '',
-        'authDomain' => $firebaseWeb['auth_domain'] ?? '',
-        'projectId' => $firebaseWeb['project_id'] ?? '',
-        'storageBucket' => $firebaseWeb['storage_bucket'] ?? '',
-        'messagingSenderId' => $firebaseWeb['messaging_sender_id'] ?? '',
-        'appId' => $firebaseWeb['app_id'] ?? '',
-        'measurementId' => $firebaseWeb['measurement_id'] ?? '',
-      ]);
-      const vapidKey = @json($firebaseWeb['vapid_key']);
+      const firebaseConfig = {!! $firebaseConfigJson !!};
+      const vapidKey = {!! json_encode($firebaseWeb['vapid_key'] ?? '') !!};
       const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
 
       const startWebPush = async () => {

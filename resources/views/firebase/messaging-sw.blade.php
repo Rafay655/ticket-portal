@@ -3,15 +3,18 @@
 importScripts('https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js');
 importScripts('https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js');
 
-firebase.initializeApp(@json([
-    'apiKey' => $firebase['api_key'] ?? '',
-    'authDomain' => $firebase['auth_domain'] ?? '',
-    'projectId' => $firebase['project_id'] ?? '',
-    'storageBucket' => $firebase['storage_bucket'] ?? '',
-    'messagingSenderId' => $firebase['messaging_sender_id'] ?? '',
-    'appId' => $firebase['app_id'] ?? '',
-    'measurementId' => $firebase['measurement_id'] ?? '',
-]));
+@php
+    $firebaseConfigJson = json_encode([
+        'apiKey' => $firebase['api_key'] ?? '',
+        'authDomain' => $firebase['auth_domain'] ?? '',
+        'projectId' => $firebase['project_id'] ?? '',
+        'storageBucket' => $firebase['storage_bucket'] ?? '',
+        'messagingSenderId' => $firebase['messaging_sender_id'] ?? '',
+        'appId' => $firebase['app_id'] ?? '',
+        'measurementId' => $firebase['measurement_id'] ?? '',
+    ], JSON_UNESCAPED_SLASHES | JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT);
+@endphp
+firebase.initializeApp({!! $firebaseConfigJson !!});
 
 const messaging = firebase.messaging();
 
