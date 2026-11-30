@@ -154,6 +154,7 @@ class AuthController extends Controller
             /** @var \App\Models\User $user */
             $user   = Auth::user();
             $device = $data['device_name'] ?? 'mobile';
+            $platform = $data['platform'] ?? 'unknown';
     
             // Optional: revoke previous token for this device
             $user->tokens()->where('name', $device)->delete();
@@ -166,6 +167,15 @@ class AuthController extends Controller
     
                 // simple sanity check: real FCM tokens are usually long
                 if (strlen($clean) >= 100) {
+                    // Replace an older token for this same device so stale
+                    // tokens cannot crowd the current token out of delivery.
+                    DB::table('user_device_tokens')
+                        ->where('user_id', $user->id)
+                        ->where('device_name', $device)
+                        ->where('platform', $platform)
+                        ->where('fcm_token', '!=', $clean)
+                        ->delete();
+
                     $exists = DB::table('user_device_tokens')
                         ->where('user_id', $user->id)
                         ->where('fcm_token', $clean)
@@ -175,7 +185,7 @@ class AuthController extends Controller
                         DB::table('user_device_tokens')->insert([
                             'user_id'     => $user->id,
                             'fcm_token'   => $clean,
-                            'platform'    => $data['platform'] ?? null,
+                            'platform'    => $platform,
                             'device_name' => $device,
                             'created_at'  => now(),
                             'updated_at'  => now(),
@@ -184,7 +194,7 @@ class AuthController extends Controller
                         DB::table('user_device_tokens')
                             ->where('id', $exists->id)
                             ->update([
-                                'platform'    => $data['platform'] ?? $exists->platform,
+                                'platform'    => $platform,
                                 'device_name' => $device,
                                 'updated_at'  => now(),
                             ]);
@@ -623,6 +633,7 @@ class AuthController extends Controller
         }
 
         $device = $request->input('device_name', 'qr');
+        $platform = $data['platform'] ?? 'unknown';
         $user->tokens()->where('name', $device)->delete();
         $authToken = $user->createToken($device)->plainTextToken;
 
@@ -634,6 +645,13 @@ class AuthController extends Controller
 
             // simple sanity check: real FCM tokens are usually long
             if (strlen($clean) >= 100) {
+                DB::table('user_device_tokens')
+                    ->where('user_id', $user->id)
+                    ->where('device_name', $device)
+                    ->where('platform', $platform)
+                    ->where('fcm_token', '!=', $clean)
+                    ->delete();
+
                 $exists = DB::table('user_device_tokens')
                     ->where('user_id', $user->id)
                     ->where('fcm_token', $clean)
@@ -643,7 +661,7 @@ class AuthController extends Controller
                     DB::table('user_device_tokens')->insert([
                         'user_id'     => $user->id,
                         'fcm_token'   => $clean,
-                        'platform'    => $data['platform'] ?? null,
+                            'platform'    => $platform,
                         'device_name' => $device,
                         'created_at'  => now(),
                         'updated_at'  => now(),
@@ -652,7 +670,7 @@ class AuthController extends Controller
                     DB::table('user_device_tokens')
                         ->where('id', $exists->id)
                         ->update([
-                            'platform'    => $data['platform'] ?? $exists->platform,
+                            'platform'    => $platform,
                             'device_name' => $device,
                             'updated_at'  => now(),
                         ]);
