@@ -52,7 +52,9 @@ class TicketApiController extends Controller
                     ? $name
                     : asset('ticket_attachment/files/' . ltrim($name, '/')))
                 : null;
-            return $t;
+            $row = $t->toArray();
+            $row['ticket_category_name'] = $row['ticket_category_name'] ?? 'Not assigned';
+            return $row;
         })->values();
     
         return response()->json([
@@ -92,7 +94,9 @@ class TicketApiController extends Controller
                     ? $name
                     : asset('ticket_attachment/files/'.ltrim($name, '/')))
                 : null;
-            return $t;
+            $row = $t->toArray();
+            $row['ticket_category_name'] = $row['ticket_category_name'] ?? 'Not assigned';
+            return $row;
         })->values();
     
         return response()->json([
@@ -919,7 +923,9 @@ class TicketApiController extends Controller
             // ➜ Add attachment_url to each ticket
             $assigneeItems = $tickets->getCollection()->map(function ($t) {
                 $t->attachment_url = $this->buildAttachmentUrl($t->ticket_attachment); // or inline logic
-                return $t;
+                $row = $t->toArray();
+                $row['ticket_category_name'] = $row['ticket_category_name'] ?? 'Not assigned';
+                return $row;
             })->values();
 
 
@@ -1004,7 +1010,7 @@ class TicketApiController extends Controller
                 'assigneeBreakdown'=> $assigneeBreakdown,
                 'happiness_rating' => $happinessRating,
                 'tickets'          => [
-                    'data'  => $tickets->items(),
+                    'data'  => $assigneeItems,
                     'meta'  => [
                         'current_page' => $tickets->currentPage(),
                         'per_page'     => $tickets->perPage(),
