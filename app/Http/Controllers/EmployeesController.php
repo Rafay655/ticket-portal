@@ -14,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 
 use Log;
 use Spatie\Permission\Models\Role;
@@ -139,7 +140,7 @@ private function getAllSubordinateIds($managerId): array
                     return [
                         'employee_id' => $employee->employee_id,
                         'name' => $employee->name,
-                        'role' => $employee->user->roles->pluck('name')->first() ?? 'No role assigned',
+                        'role' => optional(optional($employee->user)->roles)->pluck('name')->first() ?? 'No role assigned',
                         'region_ids' => is_array($employee->region_ids) ? implode(',', $employee->region_ids) : $employee->region_ids,
                         'sub_region_id' => $employee->sub_region_id,
                     ];
@@ -226,7 +227,12 @@ private function getAllSubordinateIds($managerId): array
             try {
                 Mail::to($user->email)
                     ->send(new UserCreatedNotification($user, $plainPassword));
-            } catch (\Exception $e) {
+            } catch (\Throwable $e) {
+                Log::error('Employee welcome email failed', [
+                    'employee_id' => $employee->employee_id,
+                    'user_id' => $user->id,
+                    'error' => $e->getMessage(),
+                ]);
 
                 return redirect()->back()->with('failed', 'Employee created, but failed to send email.');
             }
@@ -235,9 +241,20 @@ private function getAllSubordinateIds($managerId): array
             return redirect()
                 ->route('employees.index')
                 ->with('success', 'Employee created successfully!');
-        } catch (\Exception $e) {
+        } catch (ValidationException $e) {
+            // Let Laravel return field-level validation errors instead of hiding
+            // them behind the generic employee-creation modal.
+            throw $e;
+        } catch (\Throwable $e) {
+            Log::error('Employee creation failed', [
+                'actor_id' => auth()->id(),
+                'employee_id' => $request->input('employee_id'),
+                'email' => $request->input('email'),
+                'error' => $e->getMessage(),
+                'exception' => get_class($e),
+            ]);
 
-            return redirect()->back()->with('failed', 'An error occurred while creating the employee.',$e);
+            return redirect()->back()->withInput()->with('failed', 'An error occurred while creating the employee.');
         }
     }
 
@@ -319,7 +336,7 @@ private function getAllSubordinateIds($managerId): array
                 return [
                     'employee_id' => $employee->employee_id,
                     'name' => $employee->name,
-                    'role' => $employee->user->roles->pluck('name')->first() ?? 'No role assigned',
+                    'role' => optional(optional($employee->user)->roles)->pluck('name')->first() ?? 'No role assigned',
                     'region_ids' => is_array($employee->region_ids) ? implode(',', $employee->region_ids) : $employee->region_ids, // Convert region_ids to a comma-separated string if it's an array
                     'sub_region_id' => $employee->sub_region_id,
                 ];
