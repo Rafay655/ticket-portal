@@ -35,6 +35,7 @@ class TicketApiController extends Controller
         $paginator = Ticket::with([
             'tickettype:id,name',
             'ticketSubType:id,name,priority,ticket_category_id',
+            'ticketSubType.category:id,name,ticket_type_id',
             'ticketCategory:id,name,code,ticket_type_id',
             'requestedby:id,name',
             'assignto:id,name',
@@ -52,9 +53,7 @@ class TicketApiController extends Controller
                     ? $name
                     : asset('ticket_attachment/files/' . ltrim($name, '/')))
                 : null;
-            $row = $t->toArray();
-            $row['ticket_category_name'] = $row['ticket_category_name'] ?? 'Not assigned';
-            return $row;
+            return $this->mobileTicketRow($t);
         })->values();
     
         return response()->json([
@@ -78,6 +77,7 @@ class TicketApiController extends Controller
         $paginator = Ticket::with([
             'tickettype:id,name',
             'ticketSubType:id,name,priority,ticket_category_id',
+            'ticketSubType.category:id,name,ticket_type_id',
             'ticketCategory:id,name,code,ticket_type_id',
             'requestedby:id,name',
             'assignto:id,name',
@@ -94,9 +94,7 @@ class TicketApiController extends Controller
                     ? $name
                     : asset('ticket_attachment/files/'.ltrim($name, '/')))
                 : null;
-            $row = $t->toArray();
-            $row['ticket_category_name'] = $row['ticket_category_name'] ?? 'Not assigned';
-            return $row;
+            return $this->mobileTicketRow($t);
         })->values();
     
         return response()->json([
@@ -912,6 +910,7 @@ class TicketApiController extends Controller
                 ->with([
                     'tickettype:id,name',
                     'ticketSubType:id,name,priority,ticket_category_id',
+                    'ticketSubType.category:id,name,ticket_type_id',
             'ticketCategory:id,name,code,ticket_type_id',
                     'requestedby:id,name',
                     'assignto:id,name',
@@ -923,9 +922,7 @@ class TicketApiController extends Controller
             // ➜ Add attachment_url to each ticket
             $assigneeItems = $tickets->getCollection()->map(function ($t) {
                 $t->attachment_url = $this->buildAttachmentUrl($t->ticket_attachment); // or inline logic
-                $row = $t->toArray();
-                $row['ticket_category_name'] = $row['ticket_category_name'] ?? 'Not assigned';
-                return $row;
+                return $this->mobileTicketRow($t);
             })->values();
 
 
@@ -1035,6 +1032,26 @@ class TicketApiController extends Controller
         return Str::startsWith($name, ['http://', 'https://', '//'])
             ? $name
             : asset('ticket_attachment/files/' . ltrim($name, '/'));
+    }
+
+    /**
+     * Serialize a ticket for mobile list endpoints without changing the
+     * existing response shape. Category is eager-loaded to avoid one query per
+     * historical ticket, then removed because it was never part of the mobile
+     * contract's nested ticket-subtype payload.
+     */
+    private function mobileTicketRow(Ticket $ticket): array
+    {
+        $row = $ticket->toArray();
+        $row['ticket_category_name'] = $row['ticket_category_name'] ?? 'Not assigned';
+
+        foreach (['ticket_sub_type', 'ticketSubType'] as $key) {
+            if (isset($row[$key]['category'])) {
+                unset($row[$key]['category']);
+            }
+        }
+
+        return $row;
     }
     
     private function canSeeTicket($user, Ticket $ticket): bool
