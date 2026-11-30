@@ -106,7 +106,7 @@
                 <td>{{ $employee->employee_id }}</td>
                 <td>{{ $employee->name }}</td>
                 <td>{{ $employee->email }}</td>
-                <td>{{ optional($employee->user)->roles->pluck('name')->first() ?? 'No role assigned' }}</td>
+                <td>{{ optional(optional($employee->user)->roles)->pluck('name')->first() ?? 'No role assigned' }}</td>
                 @if (Auth::user()->canany(['employee.edit', 'employee.delete']) || in_array(Auth::user()->id, [531, 532]))
                     <td>
                         @if (Auth::user()->can('employee.edit') || in_array(Auth::user()->id, [531, 532]))
