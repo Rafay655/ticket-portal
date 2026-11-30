@@ -18,7 +18,9 @@ class RolesPermissionController extends Controller
 
         // Fetch the 'perpage' parameter or use the default value of 10
         $perPage = \App\Support\ListingFilters::perPage($request);
-        $query = Role::query();
+        // The portal uses the web guard. Keep Sanctum roles available for the
+        // mobile API, but do not show them as duplicate roles in this listing.
+        $query = Role::where('guard_name', config('auth.defaults.guard', 'web'));
         if (!auth()->user()->hasRole('superAdmin', 'web')) $query->whereNotIn('name', ['superAdmin', 'admin']);
         $roles = \App\Support\ListingFilters::paginate($query, $request, ['name']);
 
