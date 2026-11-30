@@ -226,7 +226,7 @@
     // ───── DATA FROM BLADE ─────
     const allSubRegions = @json($sub_regions);
     const reportings = [
-      { "JCS": "BDM", "disabled": false, "regionCheck": true, "subRegionCheck": true, "disableRegion": false, "disableSubregion": false },
+      { "JCS": ["BDM", "BSM"], "disabled": false, "regionCheck": true, "subRegionCheck": true, "disableRegion": false, "disableSubregion": false },
       { "RDM": "BDM", "disabled": false, "regionCheck": true, "subRegionCheck": true, "disableRegion": false, "disableSubregion": false },
       { "BDM": "HOD", "disabled": false, "regionCheck": true, "subRegionCheck": true, "disableRegion": false, "disableSubregion": false },
       { "HOD": "HEAD", "disabled": false, "regionCheck": false, "subRegionCheck": false, "disableRegion": false, "disableSubregion": true },
@@ -272,81 +272,23 @@
     }
 
     function updateReportTo() {
-  const selectedRole = rolesDropdown.value;
-  console.log("Selected Role:", selectedRole);
-  
-  const cfg = reportings.find(r => r[selectedRole] !== undefined) || {};
-  console.log("Config for selected role:", cfg);
-  
-  // Handle Region enable/disable
-  if (cfg.disableRegion) {
-    regionTS.disable();
-    regionTS.clear();
-  } else {
-    regionTS.enable();
-  }
-  regionTS.refreshOptions(false);
-
-  // Handle Sub-Region enable/disable
-  if (cfg.disableSubregion) {
-    subTS.disable();
-    subTS.clear();
-  } else {
-    if (subTS.options.length) subTS.enable();
-  }
-  subTS.refreshOptions(false);
-
-  // Handle Report To
-  if (!cfg || cfg.disabled) {
-    reportToDropdown.disabled = true;
-    reportToDropdown.value = '';
-    return;
-  }
-
-  reportToDropdown.disabled = false;
-  reportToDropdown.value = ''; // Clear the selected option
-
+  // Report To is based only on the selected region, never on role or sub-region.
   const selRegions = regionTS.getValue();
-  const selSubRegion = subTS.getValue() || '';
+  reportToDropdown.disabled = selRegions.length === 0;
 
   Array.from(reportToDropdown.options).forEach(opt => {
     if (!opt.value) return opt.style.display = 'block'; // Keep blank options visible
 
-    const optRole = opt.dataset.role;
     const optRegIds = (opt.dataset.regionId || '')
       .split(',')
       .map(value => value.trim())
       .filter(Boolean);  // Split comma-separated region IDs
-    const optSubRegId = opt.dataset.subRegionId;
-
-    console.log("Option dataset:", opt.dataset);
-    console.log("Selected Sub-Region:", selSubRegion);
-    
-    let show = false;
-    
-    // Check if the role matches
-    if (optRole === cfg[selectedRole]) {
-      // Check region(s) match
-      const regionMatch = cfg.regionCheck ? selRegions.some(region => optRegIds.includes(region.toString())) : true;
-
-      // Check sub-region match
-      // A region can be selected before its sub-region. Keep regional
-      // managers visible until a sub-region is selected, then narrow the list.
-      const subRegionMatch = cfg.subRegionCheck
-        ? (!selSubRegion || optSubRegId === selSubRegion)
-        : true;
-
-      // Only show option if both region and sub-region conditions are met
-      show = regionMatch && subRegionMatch;
-    }
+    const regionMatch = selRegions.some(region => optRegIds.includes(region.toString()));
+    const show = regionMatch;
 
     // Show or hide the option based on the filtering logic
     opt.style.display = show ? 'block' : 'none';
   });
-
-  console.log('Selected Regions:', selRegions);
-  console.log('Selected Sub-Region:', selSubRegion);
-  console.log('Filtered Options:', Array.from(reportToDropdown.options).map(opt => opt.style.display));
 }
 
 

@@ -232,7 +232,7 @@
 
     subTS.disable(); // Initially disabled
     const reportings = [
-      { "JCS": "BDM", "disabled": false, "regionCheck": true, "subRegionCheck": true, "disableRegion": false, "disableSubregion": false },
+      { "JCS": ["BDM", "BSM"], "disabled": false, "regionCheck": true, "subRegionCheck": true, "disableRegion": false, "disableSubregion": false },
       { "RDM": "BDM", "disabled": false, "regionCheck": true, "subRegionCheck": true, "disableRegion": false, "disableSubregion": false },
       { "BDM": "HOD", "disabled": false, "regionCheck": true, "subRegionCheck": true, "disableRegion": false, "disableSubregion": false },
       { "HOD": "HEAD", "disabled": false, "regionCheck": false, "subRegionCheck": false, "disableRegion": false, "disableSubregion": true },
@@ -271,52 +271,19 @@
       subTS.refreshOptions(false);
     }
 
-    // Function to update Report To dropdown based on selected role, regions, and sub-regions
+    // Function to update Report To dropdown based only on region
     function updateReportTo() {
-      const selectedRole = rolesDropdown.value;
-      const cfg = reportings.find(r => r[selectedRole] !== undefined) || {};
-
-      if (cfg.disableRegion) {
-        regionTS.disable();
-        regionTS.clear();
-      } else {
-        regionTS.enable();
-      }
-
-      regionTS.refreshOptions(false);
-
-      if (cfg.disableSubregion) {
-        subTS.disable();
-        subTS.clear();
-      } else {
-        if (subTS.options.length) subTS.enable();
-      }
-
-      subTS.refreshOptions(false);
-
       const selRegions = regionTS.getValue();
-      const selSubRegion = subTS.getValue() || '';
+      reportToDropdown.disabled = selRegions.length === 0;
 
       Array.from(reportToDropdown.options).forEach(opt => {
         if (!opt.value) return opt.style.display = 'block';
-        const optRole = opt.dataset.role;
         const optRegIds = (opt.dataset.regionId || '')
           .split(',')
           .map(value => value.trim())
           .filter(Boolean);
-        const optSubRegId = opt.dataset.subRegionId;
-
-        let show = false;
-
-        if (optRole === cfg[selectedRole]) {
-          if (cfg.regionCheck && !selRegions.some(region => optRegIds.includes(region.toString()))) {
-            show = false;
-          } else if (cfg.subRegionCheck && selSubRegion && optSubRegId !== selSubRegion) {
-            show = false;
-          } else {
-            show = true;
-          }
-        }
+        const regionMatch = selRegions.some(region => optRegIds.includes(region.toString()));
+        const show = regionMatch;
 
         opt.style.display = show ? 'block' : 'none';
       });
