@@ -300,7 +300,10 @@
       Array.from(reportToDropdown.options).forEach(opt => {
         if (!opt.value) return opt.style.display = 'block';
         const optRole = opt.dataset.role;
-        const optRegIds = opt.dataset.regionId.split(',');
+        const optRegIds = (opt.dataset.regionId || '')
+          .split(',')
+          .map(value => value.trim())
+          .filter(Boolean);
         const optSubRegId = opt.dataset.subRegionId;
 
         let show = false;
@@ -308,7 +311,7 @@
         if (optRole === cfg[selectedRole]) {
           if (cfg.regionCheck && !selRegions.some(region => optRegIds.includes(region.toString()))) {
             show = false;
-          } else if (cfg.subRegionCheck && optSubRegId !== selSubRegion) {
+          } else if (cfg.subRegionCheck && selSubRegion && optSubRegId !== selSubRegion) {
             show = false;
           } else {
             show = true;

@@ -313,7 +313,10 @@
     if (!opt.value) return opt.style.display = 'block'; // Keep blank options visible
 
     const optRole = opt.dataset.role;
-    const optRegIds = opt.dataset.regionId.split(',');  // Split comma-separated region IDs
+    const optRegIds = (opt.dataset.regionId || '')
+      .split(',')
+      .map(value => value.trim())
+      .filter(Boolean);  // Split comma-separated region IDs
     const optSubRegId = opt.dataset.subRegionId;
 
     console.log("Option dataset:", opt.dataset);
@@ -327,7 +330,11 @@
       const regionMatch = cfg.regionCheck ? selRegions.some(region => optRegIds.includes(region.toString())) : true;
 
       // Check sub-region match
-      const subRegionMatch = cfg.subRegionCheck ? (optSubRegId === selSubRegion) : true;
+      // A region can be selected before its sub-region. Keep regional
+      // managers visible until a sub-region is selected, then narrow the list.
+      const subRegionMatch = cfg.subRegionCheck
+        ? (!selSubRegion || optSubRegId === selSubRegion)
+        : true;
 
       // Only show option if both region and sub-region conditions are met
       show = regionMatch && subRegionMatch;
