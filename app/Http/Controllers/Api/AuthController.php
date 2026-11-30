@@ -154,7 +154,7 @@ class AuthController extends Controller
             /** @var \App\Models\User $user */
             $user   = Auth::user();
             $device = $data['device_name'] ?? 'mobile';
-            $platform = $data['platform'] ?? 'unknown';
+            $platform = $this->resolvePlatform($data['platform'] ?? null, $device);
     
             // Optional: revoke previous token for this device
             $user->tokens()->where('name', $device)->delete();
@@ -633,12 +633,12 @@ class AuthController extends Controller
         }
 
         $device = $request->input('device_name', 'qr');
-        $platform = $data['platform'] ?? 'unknown';
         $user->tokens()->where('name', $device)->delete();
         $authToken = $user->createToken($device)->plainTextToken;
 
         // === NEW: save FCM token if provided ===
         $data = $validator->validated();
+        $platform = $this->resolvePlatform($data['platform'] ?? null, $device);
         if (!empty($data['fcm_token'])) {
             $raw   = (string) $data['fcm_token'];
             $clean = $raw;   // strip spaces/newlines
@@ -706,6 +706,25 @@ class AuthController extends Controller
         ], 500);
     }
 }
+
+    private function resolvePlatform(?string $platform, string $device): string
+    {
+        $platform = strtolower(trim((string) $platform));
+        if (in_array($platform, ['android', 'ios', 'web'], true)) {
+            return $platform;
+        }
+
+        $device = strtolower($device);
+        if (str_contains($device, 'iphone') || str_contains($device, 'ipad') || str_contains($device, 'ios')) {
+            return 'ios';
+        }
+        if (str_contains($device, 'web') || str_contains($device, 'browser')) {
+            return 'web';
+        }
+
+        // Existing mobile clients that omit platform are Android clients.
+        return 'android';
+    }
 
 
 }
