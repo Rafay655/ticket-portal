@@ -1,0 +1,52 @@
+@php($firebaseWeb = config('services.firebase.web', []))
+@if(auth()->check() && !empty($firebaseWeb['vapid_key']) && !empty($firebaseWeb['api_key']) && !empty($firebaseWeb['app_id']))
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.13.2/firebase-messaging-compat.js"></script>
+  <script>
+    (() => {
+      const firebaseConfig = @json([
+        'apiKey' => $firebaseWeb['api_key'] ?? '',
+        'authDomain' => $firebaseWeb['auth_domain'] ?? '',
+        'projectId' => $firebaseWeb['project_id'] ?? '',
+        'storageBucket' => $firebaseWeb['storage_bucket'] ?? '',
+        'messagingSenderId' => $firebaseWeb['messaging_sender_id'] ?? '',
+        'appId' => $firebaseWeb['app_id'] ?? '',
+        'measurementId' => $firebaseWeb['measurement_id'] ?? '',
+      ]);
+      const vapidKey = @json($firebaseWeb['vapid_key']);
+      const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content');
+
+      const startWebPush = async () => {
+        if (!('serviceWorker' in navigator) || !('Notification' in window)) return;
+        if (!window.isSecureContext) return;
+
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') return;
+
+        const registration = await navigator.serviceWorker.register('{{ route('firebase.messaging.sw') }}');
+        const messaging = firebase.messaging();
+        const token = await messaging.getToken({ vapidKey, serviceWorkerRegistration: registration });
+        if (!token || !csrf) return;
+
+        await fetch('{{ route('notifications.web-token') }}', {
+          method: 'POST',
+          credentials: 'same-origin',
+          headers: {
+            'Content-Type': 'application/json',
+            'Accept': 'application/json',
+            'X-CSRF-TOKEN': csrf,
+            'X-Requested-With': 'XMLHttpRequest',
+          },
+          body: JSON.stringify({ token, platform: 'web', device_name: 'web' }),
+        });
+      };
+
+      try {
+        if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
+        startWebPush().catch((error) => console.warn('Web push registration skipped:', error));
+      } catch (error) {
+        console.warn('Web push configuration is invalid:', error);
+      }
+    })();
+  </script>
+@endif

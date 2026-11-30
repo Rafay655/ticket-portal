@@ -55,6 +55,7 @@
   </main>
   <!--   Core JS Files   -->
   @include('layouts.partials.core_script')
+  @include('layouts.partials.web_push_notifications')
 
   @yield('script')
 

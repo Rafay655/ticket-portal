@@ -69,6 +69,16 @@ Route::get('/check-redis', function () {
     }
 });
 
+// Firebase Messaging loads this script from the browser service worker. The
+// Firebase Web App config is public; the server-side service-account key is not
+// included here.
+Route::get('/firebase-messaging-sw.js', function () {
+    return response()
+        ->view('firebase.messaging-sw', ['firebase' => config('services.firebase.web', [])])
+        ->header('Content-Type', 'application/javascript; charset=UTF-8')
+        ->header('Cache-Control', 'no-cache, no-store, must-revalidate');
+})->name('firebase.messaging.sw');
+
 Route::middleware('auth')->group(function () {
     
     
@@ -136,6 +146,8 @@ Route::middleware('auth')->group(function () {
     ////////////////////////////////////////////////////////////////////////////////////////
     Route::get('pdfreports/metadata', [ReportController::class, 'metadata'])->name('pdfreports.metadata');
     Route::get('notifications', [NotificationController::class, 'index'])->name('notifications.index');
+    Route::post('notifications/web-token', [NotificationController::class, 'registerWebToken'])
+        ->name('notifications.web-token');
     Route::post('meta-data/excel/import', [ExcelUtilityController::class, 'importMetaData'])->name('meta-data.excel.import');
     Route::get('/card_chart/all_timelines', [CardChartController::class, 'prepareForPiChart'])->name('pi_chart');
     Route::get('/bar_chart/all_timelines', [BarChartController::class, 'prepareForBarChart'])->name('bar_chart');
