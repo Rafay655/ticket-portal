@@ -57,3 +57,7 @@ Route::middleware('auth')->group(function () {
 });
 Route::post('logout', [AuthenticatedSessionController::class, 'destroy'])
     ->name('logout');
+
+// Handles users who revisit /logout after their original session has expired.
+Route::get('logout', [AuthenticatedSessionController::class, 'destroy'])
+    ->name('logout.get');

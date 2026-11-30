@@ -153,8 +153,9 @@ class User extends Authenticatable
 
     $rows = \DB::table('user_device_tokens')
         ->where('user_id', $emp->user_id)
-        
-        ->limit(3)            // send to a few recent devices if you want
+        ->orderByDesc('updated_at')
+        ->orderByDesc('id')
+        ->limit(3)            // send to the three most recently updated devices
         ->pluck('fcm_token')
         ->filter()
         ->unique()
