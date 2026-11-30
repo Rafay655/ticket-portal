@@ -160,7 +160,7 @@
         @foreach($employees as $employee)
             <option value="{{ $employee['employee_id'] }}" 
                 {{ $employee['employee_id'] == $employee1->report_to ? 'selected' : '' }}>
-                {{ $employee['name'] }} ({{ $employee['role'] }})
+                {{ $employee['name'] }} ({{ $employee['employee_id'] }})
             </option>
         @endforeach
     </select>

@@ -146,7 +146,7 @@
           @foreach($employees as $employee)
         <option value="{{ $employee['employee_id'] }}" data-role="{{ $employee['role'] }}"
         data-region-id="{{ $employee['region_ids'] }}" data-sub-region-id="{{ $employee['sub_region_id'] }}">
-        {{ $employee['name'] }} ({{ $employee['role'] }})
+        {{ $employee['name'] }} ({{ $employee['employee_id'] }})
         </option>
       @endforeach
           </select>
