@@ -23,7 +23,10 @@
         if (!('serviceWorker' in navigator) || !('Notification' in window)) return;
         if (!window.isSecureContext) return;
 
-        const permission = await Notification.requestPermission();
+        let permission = Notification.permission;
+        if (permission === 'default') {
+          permission = await Notification.requestPermission();
+        }
         if (permission !== 'granted') return;
 
         const registration = await navigator.serviceWorker.register('{{ route('firebase.messaging.sw') }}');
@@ -31,7 +34,7 @@
         const token = await messaging.getToken({ vapidKey, serviceWorkerRegistration: registration });
         if (!token || !csrf) return;
 
-        await fetch('{{ route('notifications.web-token') }}', {
+        const response = await fetch('{{ route('notifications.web-token') }}', {
           method: 'POST',
           credentials: 'same-origin',
           headers: {
@@ -42,11 +45,22 @@
           },
           body: JSON.stringify({ token, platform: 'web', device_name: 'web' }),
         });
+        if (!response.ok) {
+          throw new Error(`Web token registration failed (${response.status})`);
+        }
+        console.info('Firebase web notification token registered.');
       };
 
       try {
         if (!firebase.apps.length) firebase.initializeApp(firebaseConfig);
-        startWebPush().catch((error) => console.warn('Web push registration skipped:', error));
+        if (Notification.permission === 'granted') {
+          startWebPush().catch((error) => console.warn('Web push registration skipped:', error));
+        } else if (Notification.permission === 'default') {
+          // Permission prompts must be tied to a user gesture in some browsers.
+          window.addEventListener('pointerdown', () => {
+            startWebPush().catch((error) => console.warn('Web push registration skipped:', error));
+          }, { once: true, capture: true });
+        }
       } catch (error) {
         console.warn('Web push configuration is invalid:', error);
       }
