@@ -129,7 +129,11 @@ private function getAllSubordinateIds($managerId): array
             $data = [];
             $data['departments'] = Department::get();
             $data['designations'] = Designation::get();
-            $data['roles'] = Role::select('name', 'id')->get();
+            $data['roles'] = Role::where('guard_name', config('auth.defaults.guard', 'web'))
+                ->select('name', 'id')
+                ->distinct()
+                ->orderBy('name')
+                ->get();
             $data['grades'] = Grade::select('name', 'id')->get();
             $data['regions'] = Region::where('p_region_id', 0)->get();
             $data['sub_regions'] = Region::where('p_region_id', '>', 0)->get();
@@ -328,7 +332,11 @@ private function getAllSubordinateIds($managerId): array
         $data['designations'] = Designation::get();
         $data['regions'] = Region::where('p_region_id', 0)->get();
         $data['sub_regions'] = Region::where('p_region_id', '>', 0)->get();
-        $data['roles'] = Role::select('name', 'id')->get();
+        $data['roles'] = Role::where('guard_name', config('auth.defaults.guard', 'web'))
+            ->select('name', 'id')
+            ->distinct()
+            ->orderBy('name')
+            ->get();
         $data['grades'] = Grade::select('name', 'id')->get();
         $data['employees'] = Employee::with(['user.roles:id,name'])
             ->get()
