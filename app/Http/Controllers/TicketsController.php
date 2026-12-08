@@ -575,7 +575,12 @@ public function tickets_assign(Request $request)
     public function ticket_attachment_download($id)
     {
         $ticket = Ticket::find($id);
-        return Response::download(public_path('ticket_attachment/files/' . $ticket->ticket_attachment));
+        abort_unless($ticket && $ticket->ticket_attachment, 404);
+
+        $path = public_path('ticket_attachment/files/' . basename((string) $ticket->ticket_attachment));
+        abort_unless(is_file($path), 404);
+
+        return Response::download($path, basename($path));
     }
 
     public function comment_attachment_download($id)

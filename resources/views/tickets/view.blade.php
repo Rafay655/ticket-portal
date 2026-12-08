@@ -291,6 +291,30 @@
 				</div>
 			</div>
 
+			@if($ticket->ticket_attachment)
+				@php
+					$ticketAttachmentName = basename((string) $ticket->ticket_attachment);
+					$ticketAttachmentUrl = asset('ticket_attachment/files/' . rawurlencode($ticketAttachmentName));
+				@endphp
+				<div class="form-group mb-3">
+					<label class="form-label" style="font-size:12px">Attachment</label>
+					<div class="form-control-static border p-2 rounded d-flex align-items-center justify-content-between gap-2"
+						style="background-color:#f8f9fa;font-size:12px">
+						<span class="text-truncate" title="{{ $ticketAttachmentName }}">
+							<i class="fas fa-paperclip me-1"></i>{{ $ticketAttachmentName }}
+						</span>
+						<span class="d-flex gap-2 flex-shrink-0">
+							<a href="{{ $ticketAttachmentUrl }}" target="_blank" rel="noopener" title="View attachment">
+								<i class="fas fa-eye"></i>
+							</a>
+							<a href="{{ route('ticket.attachment.download', ['id' => $ticket->id]) }}" title="Download attachment">
+								<i class="fas fa-download"></i>
+							</a>
+						</span>
+					</div>
+				</div>
+			@endif
+
 		</div>
 	</div>
 	@if(auth()->user()->id == $ticket->assigned_to || (auth()->user()->can('admindashboard.index')) )
