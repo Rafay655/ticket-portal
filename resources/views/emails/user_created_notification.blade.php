@@ -73,7 +73,7 @@
             <p><em>Note: For security reasons, please change your password immediately after logging in for the first time.</em></p>
          
             @include('emails.partials.regional-poc')
-            <p>Should your grievance remain unresolved beyond the defined resolution timeline, you may escalate the matter by contacting Shan Elahi at <a href="mailto:shan.elahi@hrpsp.net">shan.elahi@hrpsp.net</a> and copying <a href="mailto:hr@hrpsp.net">hr@hrpsp.net</a> for record and visibility.</p>
+         
             @include('emails.partials.app-downloads')
           
             <p style="margin-top: 20px; font-weight:700;font-style: italic; font-size: 16px; color: #FF0000;">

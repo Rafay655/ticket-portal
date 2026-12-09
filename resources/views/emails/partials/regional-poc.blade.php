@@ -9,5 +9,5 @@
         </div>
     @endforeach
 @else
-    <p>If you require any assistance, please contact HRPSP HR at <a href="mailto:hr@hrpsp.net" style="color: #0A3AA9;">hr@hrpsp.net</a> for your designated Regional HR Point of Contact (PoC).</p>
+    <p></p>
 @endif
