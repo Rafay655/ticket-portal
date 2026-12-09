@@ -20,6 +20,7 @@ return [
         'endpoint' => env('MAILGUN_ENDPOINT', 'api.mailgun.net'),
         'scheme' => 'https',
     ],
+
     'firebase' => [
         'project_id'  => env('FIREBASE_PROJECT_ID', ''),
         'credentials' => env('FIREBASE_CREDENTIALS', ''),
@@ -48,3 +49,5 @@ return [
     ],
 
 ];
+
+
