@@ -82,9 +82,9 @@ class RolesPermissionController extends Controller
             'role_name' => [
                 'string',
                 'required',
-                Rule::unique('roles', 'name')->ignore($request->role_id) // Ignore current role when updating
+                Rule::unique('roles', 'name')->where('guard_name', config('auth.defaults.guard', 'web'))->ignore($request->role_id)
             ],
-            'permissions' => ['required'],
+            'permissions' => ['nullable', 'array'],
             'permissions.*' => ['string', 'required'],
         ]);
 
@@ -96,7 +96,7 @@ class RolesPermissionController extends Controller
         if ($request->has('role_id')) {
             self::can([ 'role.edit']);
             $message = "Role has been updated";
-            $role = Role::where('id', $request->role_id)->first();
+            $role = Role::where('guard_name', config('auth.defaults.guard', 'web'))->findOrFail($request->role_id);
             $role->name = $request->role_name;
             $role->save();
         } else {
@@ -104,17 +104,18 @@ class RolesPermissionController extends Controller
             $message = "Role has been created";
             $role = Role::create(['name' => $request->role_name]);
         }
-        foreach ($request->permissions as $permission) {
+        $permissions = $request->input('permissions', []) ?? [];
+        foreach ($permissions as $permission) {
             // Check if the permission already exists in the database
-            $exists = Permission::where('name', $permission)->exists();
+            $exists = Permission::where('name', $permission)->where('guard_name', $role->guard_name)->exists();
 
             // If it doesn't exist, create it
             if (!$exists) {
-                Permission::create(['name' => $permission]);
+                Permission::create(['name' => $permission, 'guard_name' => $role->guard_name]);
             }
         }
 
-        $role->syncPermissions($request->permissions);
+        $role->syncPermissions($permissions);
 
         return ['success', $message, $request->redirect];
     }

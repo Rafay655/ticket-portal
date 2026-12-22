@@ -266,18 +266,20 @@
 
         <div class="col-md-4">
           <label>New Password</label>
-          <p class="input-custom p-0">
+          <div class="input-custom p-0" style="position:relative">
             <input type="password" class="form-control" id="new_password" placeholder="Enter New Password"
-              style="border:none;padding: 6px 10px;">
-          </p>
+              autocomplete="new-password" style="border:none;padding: 6px 42px 6px 10px;">
+            <button type="button" data-password-toggle="new_password" aria-label="Show new password" aria-pressed="false" class="password-toggle-button"><i class="fas fa-eye" aria-hidden="true"></i></button>
+          </div>
         </div>
 
         <div class="col-md-4">
           <label>Confirm Password</label>
-          <p class="input-custom p-0">
+          <div class="input-custom p-0" style="position:relative">
             <input type="password" class="form-control" id="confirm_password" placeholder="Confirm Password"
-              style="border:none;padding: 6px 10px;">
-          </p>
+              autocomplete="new-password" style="border:none;padding: 6px 42px 6px 10px;">
+            <button type="button" data-password-toggle="confirm_password" aria-label="Show confirm password" aria-pressed="false" class="password-toggle-button"><i class="fas fa-eye" aria-hidden="true"></i></button>
+          </div>
         </div>
 
         <div class="col-md-12 mt-3">
@@ -292,6 +294,7 @@
           <input type="hidden" name="password" id="password_field">
         </form>
       </div>
+      @include('partials.password_toggle')
         
 
 <h5 class="m-0 mt-5" style="color:#007bff;text-align:center">Login with QR Code</h5>
