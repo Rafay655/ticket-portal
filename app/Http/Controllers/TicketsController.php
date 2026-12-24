@@ -6,6 +6,7 @@ use App\Mail\TicketAssignedMail;
 use App\Models\TicketSetting;
 use App\Models\TicketType;
 use App\Models\Employee;
+use App\Models\Region;
 use App\Models\TicketSubType;
 use App\Models\User;
 use App\Models\Ticket;
@@ -414,19 +415,33 @@ public function tickets_assign(Request $request)
         if (!$employee) {
             return redirect()->back()->withErrors('Assigned employee not found.');
         }
-        Logger($prev);
-        if ($prev) {
-            $employee1 = Employee::where('user_id', $prev)->first();
-        }
-        if ($employee1) {
-            $data['users'] = User::where('id', $employee1->user_id)->get();
-        } else {
 
-            $userIds = Employee::where('report_to', $employee->employee_id)
-                ->whereNotIn('user_id', [$ticket->requested_by])
-                ->pluck('user_id')->toArray();
-            $data['users'] = User::whereIn('id', $userIds)->get();
+        // Reassignment candidates are everyone in the current user's reporting team
+        // (all subordinates, not just the person the ticket escalated from).
+        $viewer = auth()->user();
+        $viewerEmployee = Employee::where('user_id', $viewer->id)->first();
+        $candidates = $viewerEmployee
+            ? collect($this->getAllSubordinates($viewerEmployee->employee_id))
+            : collect();
+
+        // Admin / user without a team: retain the previous reassignment behaviour.
+        if ($candidates->isEmpty() && $prev) {
+            $candidates = Employee::where('user_id', $prev)->get();
         }
+        if ($candidates->isEmpty()) {
+            $candidates = Employee::where('report_to', $employee->employee_id)->get();
+        }
+
+        $userIds = $candidates->pluck('user_id')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->reject(fn ($id) => $id === (int) $viewer->id)
+            ->reject(fn ($id) => $id === (int) $ticket->requested_by)
+            ->unique()
+            ->values()
+            ->all();
+
+        $data['users'] = User::whereIn('id', $userIds)->orderBy('name')->get();
 
         $data['ticket'] = $ticket;
         // dd($userIds);
@@ -519,8 +534,10 @@ public function tickets_assign(Request $request)
             && $you !== $assn
             && ! in_array($owner, $subordinateUserIds)
         ) {
-            return redirect()->back()
-                             ->with('error', 'You are not authorized to perform this action');
+            return response()->view('errors.403', [
+                'heading' => 'Ticket Access Restricted',
+                'message' => "Ticket #{$ticket->id} is not available to your account. It may have been escalated to another team member, or you may not have permission to view it.",
+            ], 403);
         }
     }
 
@@ -530,6 +547,7 @@ public function tickets_assign(Request $request)
 
         $assignedUserName = User::find($ticket->assigned_to);
         $requested_byName = User::find($ticket->requested_by);
+        $requestedEmployee = $requested_byName ? $requested_byName->employee : null;
 
         // Check for null values and handle appropriately
         $departmentName = $requested_byName && $requested_byName->department
@@ -538,12 +556,42 @@ public function tickets_assign(Request $request)
         $designationName = $requested_byName && $requested_byName->designation
             ? $requested_byName->designation->name
             : 'No Designation';
-        $regionName = $requested_byName && $requested_byName->region
-            ? $requested_byName->region->name
-            : 'No Region';
-        $subregionName = $requested_byName && $requested_byName->subregion
-            ? $requested_byName->subregion->name
-            : 'No Subregion';
+
+        // Regions are stored as a JSON array of region ids (region_ids) on users/employees,
+        // not as a single region_id column, so resolve the names from those ids.
+        $regionIds = [];
+        foreach ([
+            $requestedEmployee ? $requestedEmployee->region_ids : null,
+            $requested_byName ? $requested_byName->region_ids : null,
+        ] as $storedRegionIds) {
+            if (is_string($storedRegionIds)) {
+                $decoded = json_decode($storedRegionIds, true);
+                $storedRegionIds = is_array($decoded) ? $decoded : explode(',', $storedRegionIds);
+            }
+            $regionIds = array_filter(array_map('intval', (array) $storedRegionIds));
+            if ($regionIds) {
+                break;
+            }
+        }
+        $regionName = $regionIds
+            ? Region::whereIn('id', $regionIds)->orderBy('name')->pluck('name')->implode(', ')
+            : '';
+        if ($regionName === '') {
+            $regionName = 'No Region';
+        }
+
+        $subRegionId = ($requested_byName ? $requested_byName->sub_region_id : null)
+            ?: ($requestedEmployee ? $requestedEmployee->sub_region_id : null);
+        $subregionName = $subRegionId
+            ? optional(Region::find($subRegionId))->name
+            : null;
+        if (! $subregionName) {
+            $subregionName = 'No Sub Region';
+        }
+
+        $employeeId = ($requestedEmployee && $requestedEmployee->employee_id)
+            ? $requestedEmployee->employee_id
+            : 'No Employee ID';
         $review_open = $ticket->feedback()->exists();
 
         // Prepare data for the view
@@ -552,6 +600,7 @@ public function tickets_assign(Request $request)
             'priority' => $priority,
             'assignedUserName' => $assignedUserName,
             'requested_byName' => $requested_byName,
+            'employeeId' => $employeeId,
             'departmentName' => $departmentName,
             'designationName' => $designationName,
             'regionName' => $regionName,

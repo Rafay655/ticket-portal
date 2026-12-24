@@ -27,7 +27,7 @@ class ProfileController extends Controller
             $request->user()->email_verified_at = null;
         }
 
-        $request->user()->save();
+        app(\App\Services\EmployeeUserSync::class)->saveUser($request->user(), array_keys($request->validated()));
 
         return Redirect::route('profile.edit')->with('status', 'profile-updated');
     }
@@ -69,7 +69,7 @@ class ProfileController extends Controller
 
         // save filename in DB
         $user->image = $filename;
-        $user->save();
+        app(\App\Services\EmployeeUserSync::class)->saveUser($user, ['image']);
 
         // absolute URL to return
         $imageUrl = asset('storage/'.$path); // => https://your-app.com/storage/profile/xxx.png

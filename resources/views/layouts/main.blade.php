@@ -2,6 +2,7 @@
 <html lang="en">
 
 <head>
+  @include('layouts.partials.avatar_fallback')
   @include('layouts.partials.header')
   @include('layouts.partials.core_style')
   @yield('style')

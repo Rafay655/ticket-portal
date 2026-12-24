@@ -177,7 +177,14 @@ class UserController extends Controller
         }
 
         $user->fill($input);
-        $user->save();
+        if ($request->has('region_id')) {
+            $user->region_ids = array_map('intval', (array) $request->input('region_id'));
+        }
+        $sharedFields = array_keys($input);
+        if ($request->has('region_id')) {
+            $sharedFields[] = 'region_ids';
+        }
+        app(\App\Services\EmployeeUserSync::class)->saveUser($user, $sharedFields);
 
         return redirect()->route('users.index')->with('success', 'User has been updated');
     }
@@ -268,7 +275,7 @@ class UserController extends Controller
         }
 
         $user->fill($input);
-        $user->save();
+        app(\App\Services\EmployeeUserSync::class)->saveUser($user, array_keys($input));
 
         return redirect()->route('users.profileCreate')->with('success', 'User has been updated');
     }

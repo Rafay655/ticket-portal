@@ -412,18 +412,6 @@ private function getAllSubordinateIds($managerId): array
             $employee->image = $filename;
         }
 
-        // Update User fields
-        $user->name           = $request->name;
-        $user->email          = $request->email;
-        $user->department_id  = $request->department_id;
-        $user->designation_id = $request->designation_id;
-        $user->region_ids     = $regions_id;
-        // (If you have user_type or status fields you want to allow editing, include them here)
-        $user->save();
-
-        // Sync roles
-        $user->syncRoles($request->roles);
-
         // Update Employee fields
         $employee->employee_id   = $request->employee_id;
         $employee->name          = $request->name;
@@ -437,7 +425,15 @@ private function getAllSubordinateIds($managerId): array
         $employee->sub_region_id   = $request->sub_region_id;
         $employee->report_to       = $request->report_to;
         $employee->status          = $request->status ?? $employee->status;
-        $employee->save();
+        $fields = ['name', 'email', 'secondary_email', 'department_id', 'designation_id',
+            'grade', 'mobile', 'region_ids', 'sub_region_id', 'status'];
+        if ($request->hasFile('image')) {
+            $fields[] = 'image';
+        }
+        app(\App\Services\EmployeeUserSync::class)->saveEmployee($employee, $fields);
+        if ($request->filled('roles')) {
+            $user->syncRoles($request->roles);
+        }
 
         return redirect()
             ->route('employees.index')

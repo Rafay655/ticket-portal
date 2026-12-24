@@ -187,7 +187,7 @@
               </div>
               <div class="form-group col-md-3">
                 <label for="mobile">Mobile</label>
-                <input type="number" name="mobile" class="form-control" id="mobile" value="{{ $employee1->mobile }}" placeholder="Mobile Number" />
+                <input type="tel" name="mobile" class="form-control" id="mobile" value="{{ $employee1->mobile }}" placeholder="Mobile Number" />
               </div>
               <div class="form-group col-md-3">
                 <label for="profile_picture">Profile Picture</label>

@@ -127,7 +127,7 @@
             <a href="/login" class="nav-link text-white font-weight-bold px-0" target="_blank" data-bs-toggle="dropdown"
               id="navbarDropdownMenuLink2">
               @if (auth()->user()->image != "")
-          <img class="relative border-radius-lg avatar-sm rounded-circle" alt="profile"
+          <img class="relative border-radius-lg avatar-sm rounded-circle" alt="profile" data-avatar
           src="{{ asset('images/profile/' . auth()->user()->image) }}">
         @else
         <div class="relative rounded-circle bg-white d-flex align-items-center justify-content-center"

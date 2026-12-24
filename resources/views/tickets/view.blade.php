@@ -343,7 +343,7 @@
 					<div class="border-top pt-2">
 						<p class="mb-1 text-muted" style="font-size: 10px;">
 							<i class="fa fa-id-card" aria-hidden="true" style="min-width:15px"></i>
-							{{$requested_byName->id}}
+							{{$employeeId}}
 						</p>
 						<p class="mb-1 text-muted" style="font-size: 10px;">
 							<i class="fa fa-envelope " aria-hidden="true" style="min-width:15px"></i>
@@ -363,7 +363,7 @@
 							{{$regionName}}
 						</p>
 						<p class="mb-1 text-muted" style="font-size: 10px;">
-							<i class="fa fa-map-marker-alt " aria-hidden="true" style="min-width:15px"></i> Subregion:
+							<i class="fa fa-map-marker-alt " aria-hidden="true" style="min-width:15px"></i> Sub Region:
 							{{$subregionName}}
 						</p>
 					</div>

@@ -119,7 +119,14 @@ class MeController extends Controller
                 $pictureUrl = Storage::url($path);
             }
 
-            $employee->save();
+            $sharedFields = array_keys($data);
+            if (array_key_exists('date_of_birth', $data)) {
+                $sharedFields[] = self::EMPLOYEE_DOB_COLUMN;
+            }
+            if ($request->hasFile('picture')) {
+                $sharedFields[] = self::EMPLOYEE_IMAGE_COLUMN;
+            }
+            app(\App\Services\EmployeeUserSync::class)->saveEmployee($employee, $sharedFields);
 
             // Optional: if email changed, revoke other tokens (security)
             if ($didChangeEmail) {
@@ -249,7 +256,7 @@ class MeController extends Controller
 
     // Persist filename in DB
     $user->image = $imageName;
-    $user->save();
+    app(\App\Services\EmployeeUserSync::class)->saveUser($user, ['image']);
 
     // Return absolute URL for frontend
     return response()->json([

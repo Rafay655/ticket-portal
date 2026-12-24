@@ -1300,27 +1300,13 @@ class TicketApiController extends Controller
             return response()->json(['status'=>false,'message'=>'Assigned employee not found.'], 404);
         }
 
-        $candidates = collect();
-
-        if ($prevUserId) {
-            // try to use previous assignee's employee row and return that single user
-            $prevEmp = Employee::where('user_id', $prevUserId)->first();
-            if ($prevEmp) {
-                $userRow = User::where('id', $prevEmp->user_id)->first(['id','name','email']);
-                if ($userRow) $candidates = collect([$userRow]);
-            }
-        }
-
-        if ($candidates->isEmpty()) {
-            // fall back: direct reports of current assignee (excluding the requester)
-            $userIds = Employee::where('report_to', $assignedEmp->employee_id)
-                ->whereNotIn('user_id', [$ticket->requested_by])
-                ->pluck('user_id')
-                ->toArray();
-
-            $candidates = User::whereIn('id', $userIds)
-                ->get(['id','name','email']);
-        }
+        // Candidates are everyone in the current user's reporting team, plus the
+        // person the ticket escalated from, so reassignment is not limited to
+        // sending the ticket straight back to that one person.
+        $candidateIds = $this->reassignCandidateIds($user, $ticket);
+        $candidates = User::whereIn('id', $candidateIds)
+            ->orderBy('name')
+            ->get(['id','name','email']);
 
         return response()->json([
             'status'  => true,
@@ -1353,7 +1339,7 @@ class TicketApiController extends Controller
         $assignTo = (int) $request->integer('assign_to');
 
         // Ensure assign_to is among valid candidates (same rules as candidates())
-        $validIds = $this->candidateIds($ticket);
+        $validIds = $this->candidateIds($user, $ticket);
         if (! in_array($assignTo, $validIds, true)) {
             return response()->json([
                 'status'=>false,
@@ -1408,26 +1394,70 @@ class TicketApiController extends Controller
             || (int)$user->id === (int)$ticket->requested_by;
     }
 
-    private function candidateIds(Ticket $ticket): array
+    private function candidateIds(User $user, Ticket $ticket): array
     {
-        $ids = [];
+        return $this->reassignCandidateIds($user, $ticket);
+    }
 
-        // 1) try previous assignee
+    /**
+     * Users the given viewer may reassign the ticket to: their whole reporting
+     * team, the previous assignee (the escalation source) and the current
+     * assignee's direct reports. The viewer and ticket requester are excluded.
+     */
+    private function reassignCandidateIds(User $user, Ticket $ticket): array
+    {
+        $ids = $this->reportingTeamUserIds((int) $user->id);
+
         if ($ticket->prev_assigned) {
-            $prevEmp = Employee::where('user_id', $ticket->prev_assigned)->first();
-            if ($prevEmp) $ids[] = (int) $prevEmp->user_id;
+            $ids[] = (int) $ticket->prev_assigned;
         }
 
-        // 2) direct reports of current assignee (excluding requester)
         $assignedEmp = Employee::where('user_id', $ticket->assigned_to)->first();
         if ($assignedEmp) {
-            $childUserIds = Employee::where('report_to', $assignedEmp->employee_id)
-                ->whereNotIn('user_id', [$ticket->requested_by])
-                ->pluck('user_id')->map(fn($v)=>(int)$v)->toArray();
-
-            $ids = array_merge($ids, $childUserIds);
+            $directReportIds = Employee::where('report_to', $assignedEmp->employee_id)
+                ->pluck('user_id')
+                ->map(fn ($v) => (int) $v)
+                ->all();
+            $ids = array_merge($ids, $directReportIds);
         }
 
+        $ids = array_diff($ids, [(int) $user->id, (int) $ticket->requested_by]);
+
         return array_values(array_unique(array_filter($ids)));
+    }
+
+    /**
+     * All subordinates of the given user (recursively, via report_to).
+     */
+    private function reportingTeamUserIds(int $userId): array
+    {
+        $employee = Employee::where('user_id', $userId)->first();
+        if (! $employee || ! $employee->employee_id) {
+            return [];
+        }
+
+        $userIds = [];
+        $queue = [$employee->employee_id];
+        $visited = [];
+
+        while ($queue) {
+            $current = array_shift($queue);
+            if (isset($visited[$current])) {
+                continue;
+            }
+            $visited[$current] = true;
+
+            $subordinates = Employee::where('report_to', $current)->get(['user_id', 'employee_id']);
+            foreach ($subordinates as $subordinate) {
+                if ($subordinate->user_id) {
+                    $userIds[] = (int) $subordinate->user_id;
+                }
+                if ($subordinate->employee_id) {
+                    $queue[] = $subordinate->employee_id;
+                }
+            }
+        }
+
+        return array_values(array_unique($userIds));
     }
 }
